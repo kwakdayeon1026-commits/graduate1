@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>졸업생 표창 추천 명단 취합</title>
+<style>
+:root{
+  --cream:#fff9f2; --ink:#5b4a48; --soft:#9a8581; --line:#f1e2d8;
+  --peach:#ffd9c7; --pink:#ffdfe6; --mint:#d9f1e4; --lav:#e8e1fa; --butter:#fff0c2; --sky:#dbeefb;
+  --coral:#ee8f7f; --rose:#c9546a; --amber:#a9730f; --green:#3f8a66;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","Gowun Dodum","맑은 고딕",sans-serif;color:var(--ink);
+  background:radial-gradient(circle at 8% 0,#ffe9df 0,transparent 36%),radial-gradient(circle at 95% 6%,#ece5ff 0,transparent 34%),var(--cream);
+  background-attachment:fixed;line-height:1.55}
+.wrap{max-width:1200px;margin:0 auto;padding:32px 20px 80px}
+header{text-align:center;margin-bottom:24px}
+header h1{margin:6px 0;font-size:30px;letter-spacing:-.5px}
+header p{margin:0;color:var(--soft)}
+.flower{font-size:34px}
+.card{background:#fffdfb;border:1px solid var(--line);border-radius:24px;padding:22px;margin-bottom:20px;box-shadow:0 8px 26px rgba(214,150,120,.10)}
+h2{font-size:19px;margin:0 0 14px}
+#drop{border:2.5px dashed var(--coral);background:linear-gradient(135deg,#fff1ea,#fdeef5);text-align:center;cursor:pointer;padding:38px 20px;transition:.2s}
+#drop.over,#drop:hover{background:linear-gradient(135deg,#ffe4d8,#fbe2ee);transform:translateY(-2px)}
+#drop b{font-size:19px;display:block;margin:8px 0 4px}
+#drop small{color:var(--soft)}
+button{font:inherit;color:var(--ink);border:0;border-radius:999px;padding:9px 18px;background:var(--peach);cursor:pointer}
+button:hover{filter:brightness(.97)}
+button.big{font-size:18px;font-weight:700;padding:14px 34px;background:linear-gradient(135deg,#ffc7b2,#ffc3d4)}
+button.mini{font-size:13px;padding:4px 11px;background:#fff;border:1px solid var(--coral)}
+button.ghost{background:var(--lav)}
+button:disabled{opacity:.45;cursor:default}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat{border-radius:20px;padding:16px;text-align:center}
+.stat b{display:block;font-size:28px}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
+th{background:var(--butter);padding:9px 8px;white-space:nowrap;font-weight:700}
+th:first-child{border-radius:12px 0 0 12px} th:last-child{border-radius:0 12px 12px 0}
+td{padding:8px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+td.l{text-align:left}
+td{word-break:keep-all}
+#rows td:nth-child(2),#rows td[data-k=name],#rows td[data-k=school],#rows td[data-k=region]{white-space:nowrap}
+td[contenteditable]{cursor:text;border-radius:8px}
+td[contenteditable]:hover{background:#fff5ea}
+td[contenteditable]:focus{outline:2px solid var(--coral);background:#fff}
+td.bad{background:var(--pink)} td.meh{background:var(--butter)}
+tr.off td{opacity:.4;text-decoration:line-through}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;white-space:nowrap}
+.t-ok{background:var(--mint);color:var(--green)} .t-err{background:var(--pink);color:var(--rose)}
+.t-warn{background:var(--butter);color:var(--amber)} .t-info{background:var(--sky)}
+.issue{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-radius:14px;margin-bottom:8px;background:#fff6f7}
+.issue.warn{background:#fffaea}
+.issue .msg{flex:1;min-width:260px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+select{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 12px;background:#fff}
+.hint{color:var(--soft);font-size:13px}
+.center{text-align:center}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="flower">🌷</div>
+  <h1>졸업생 표창 추천 명단 취합</h1>
+  <p>학교에서 보내온 엑셀을 한 번에 모아 드려요 · 파일은 이 컴퓨터 안에서만 처리되고 어디로도 전송되지 않아요</p>
+</header>
+
+<div id="drop" class="card" tabindex="0" role="button">
+  <div class="flower">📮</div>
+  <b>엑셀 파일을 여기에 끌어다 놓거나 눌러서 선택하세요</b>
+  <small>여러 개를 한 번에 올릴 수 있어요 (.xlsx) · 예시 행(OO/00/○○학교)은 자동으로 제외돼요</small>
+  <input id="file" type="file" accept=".xlsx" multiple class="hidden">
+</div>
+
+<div id="result" class="hidden">
+  <div class="stats" id="stats"></div>
+
+  <section class="card">
+    <h2>🗂 자료가 이렇게 들어왔어요</h2>
+    <div class="scroll"><table id="files"></table></div>
+  </section>
+
+  <section class="card">
+    <div class="bar"><h2 style="margin:0">🔎 확인이 필요한 항목</h2><button class="mini hidden" id="fixAll">요일만 틀린 항목 모두 날짜 기준으로 고치기</button></div>
+    <div id="issues"></div>
+  </section>
+
+  <section class="card">
+    <h2>🎓 취합 명단 미리보기</h2>
+    <p class="hint">칸을 누르면 바로 고칠 수 있고, 고치면 다시 검증해요. 색칠된 칸은 확인이 필요한 곳이에요.</p>
+    <div class="scroll"><table id="rows"></table></div>
+  </section>
+
+  <section class="card center">
+    <div style="margin-bottom:12px">
+      <label>명단 정렬 <select id="sort">
+        <option value="doc">접수(공문번호) 순</option>
+        <option value="school">지역·학교명 순</option>
+        <option value="date">졸업식 일시 순</option>
+      </select></label>
+    </div>
+    <button class="big" id="download">📥 합친 엑셀 내려받기</button>
+    <p class="hint" id="dlnote"></p>
+    <button class="ghost" id="reset">처음부터 다시</button>
+  </section>
+</div>
+</div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const WD = '일월화수목금토';
+const LEVELS = ['초','중','고','특'];
+const LEVEL_NAME = {초:'초등학교',중:'중학교',고:'고등학교',특:'특수학교'};
+let files = [], records = [], uid = 0;
+
+/* ───────── ZIP / XLSX 읽기 ───────── */
+async function unzip(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let e = -1;
+  for(let i=u8.length-22;i>=0 && i>u8.length-66000;i--) if(dv.getUint32(i,true)===0x06054b50){e=i;break;}
+  if(e<0) throw new Error(u8[0]===0xD0 && u8[1]===0xCF ? '암호가 걸려 있거나 옛 형식(.xls) 파일이에요' : '엑셀(.xlsx) 파일이 아니에요');
+  const out = {}, n = dv.getUint16(e+10,true);
+  let p = dv.getUint32(e+16,true);
+  for(let k=0;k<n;k++){
+    const method=dv.getUint16(p+10,true), size=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true),
+      xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    const name = new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
+    const start = off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true);
+    out[name] = {method, data:u8.subarray(start,start+size)};
+    p += 46+nl+xl+cl;
+  }
+  return out;
+}
+async function entryXml(zip,name){
+  const f = zip[name]; if(!f) return null;
+  let bytes = f.data;
+  if(f.method===8){
+    const s = new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    bytes = new Uint8Array(await new Response(s).arrayBuffer());
+  }
+  return new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml');
+}
+const els = (node,tag) => node ? [...node.getElementsByTagNameNS('*',tag)] : [];
+const textOf = node => els(node,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+const colNum = ref => [...ref.match(/^[A-Z]+/)[0]].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0);
+
+async function readWorkbook(buf){
+  const zip = await unzip(buf);
+  const wb = await entryXml(zip,'xl/workbook.xml');
+  if(!wb) throw new Error('엑셀(.xlsx) 파일이 아니에요');
+  const rels = await entryXml(zip,'xl/_rels/workbook.xml.rels');
+  const shared = els(await entryXml(zip,'xl/sharedStrings.xml'),'si').map(textOf);
+  const sheets = [];
+  for(const sh of els(wb,'sheet')){
+    const rid = sh.getAttribute('r:id');
+    const target = els(rels,'Relationship').find(r=>r.getAttribute('Id')===rid).getAttribute('Target');
+    const xml = await entryXml(zip, target.startsWith('/') ? target.slice(1) : 'xl/'+target);
+    const rows = [];
+    for(const row of els(xml,'row')){
+      const cells = [];
+      for(const c of els(row,'c')){
+        const t = c.getAttribute('t'), v = els(c,'v')[0]?.textContent;
+        let val = t==='inlineStr' ? textOf(c) : v===undefined ? '' : t==='s' ? shared[+v] : (!t||t==='n') ? +v : v;
+        cells[colNum(c.getAttribute('r'))] = val;
+      }
+      rows.push({n:+row.getAttribute('r'), cells});
+    }
+    sheets.push({name:sh.getAttribute('name'), rows});
+  }
+  return sheets;
+}
+
+/* ───────── 내용 해석 ───────── */
+const clean = v => String(v ?? '').replace(/\s+/g,' ').trim();
+const pad = n => String(n).padStart(2,'0');
+function serialToText(v, withTime){
+  const d = new Date(Math.round((v-25569)*86400000));
+  let s = `${d.getUTCFullYear()}. ${d.getUTCMonth()+1}. ${d.getUTCDate()}.`;
+  if(withTime && (d.getUTCHours()||d.getUTCMinutes())) s += ` ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  return s;
+}
+const isExample = school => /[O0Ｏ０○◯〇●□△]{2,}\s*(초|중|고|특수|학교)/i.test(school);
+
+function extract(sheet, file){
+  const found = [];
+  const hi = sheet.rows.findIndex(r=>r.cells.some(c=>clean(c).replace(/ /g,'')==='성명'));
+  if(hi<0) return {found, examples:0, noHeader:true};
+  const col = {};
+  for(const r of sheet.rows.slice(hi,hi+2)) r.cells.forEach((c,i)=>{
+    const t = clean(c).replace(/ /g,'');
+    const key = t.startsWith('지역')?'region':t==='학교급'?'level':t==='학교명'?'school':t==='학년'?'grade':t==='성명'?'name':
+      t==='성별'?'sex':t==='생년월일'?'birth':(t==='일시'||t==='졸업식')?'when':t==='장소'?'place':t.startsWith('공적')?'merit':null;
+    if(key && col[key]===undefined) col[key]=i;
+  });
+  const title = sheet.rows.slice(0,hi).map(r=>r.cells.map(clean).join(' ')).join(' ') + ' ' + sheet.name;
+  const award = title.includes('교육장') ? '교육장' : '교육감';
+  const sheetLevel = /특수|\(특\)/.test(title)?'특':/초등|\(초\)/.test(title)?'초':/중학|\(중\)/.test(title)?'중':/고등|\(고\)/.test(title)?'고':'';
+  const year = +(title.match(/(20\d\d)\s*학년도/)?.[1] || 2026);
+  let examples = 0;
+  for(const r of sheet.rows.slice(hi+1)){
+    const get = k => r.cells[col[k]] ?? '';
+    const name = clean(get('name')), school = clean(get('school'));
+    if((!name && !school) || name.replace(/ /g,'')==='성명') continue;
+    if(isExample(school)){ examples++; continue; }
+    let birth = get('birth'), when = get('when');
+    if(typeof birth==='number' && birth>20000) birth = serialToText(birth).replace(/ /g,'').replace(/\.$/,'');
+    if(typeof when==='number' && when>20000) when = serialToText(when,true);
+    found.push({
+      id:++uid, file, sheet:sheet.name, row:r.n, award, sheetLevel, year, off:false,
+      region:clean(get('region')), level:clean(get('level')), school, grade:clean(get('grade')), name,
+      sex:clean(get('sex')), birth:clean(birth), when:clean(when), place:clean(get('place')), merit:clean(get('merit'))
+    });
+  }
+  return {found, examples};
+}
+
+async function addFiles(list){
+  for(const f of list){
+    if(files.some(x=>x.name===f.name && x.size===f.size)) continue;
+    const info = {name:f.name, size:f.size, doc:f.name.match(/교육과-(\d+)/)?.[1]||'', examples:0, sheets:[], error:'', count:0};
+    files.push(info);
+    try{
+      if(!/\.xlsx$/i.test(f.name)) throw new Error('.xlsx 파일만 읽을 수 있어요 (다른 이름으로 저장해 주세요)');
+      for(const sh of await readWorkbook(await f.arrayBuffer())){
+        const r = extract(sh, info);
+        info.examples += r.examples;
+        if(r.found.length){ info.sheets.push(sh.name); info.count += r.found.length; records.push(...r.found); }
+      }
+    }catch(e){ info.error = e.message || '파일을 읽지 못했어요'; }
+  }
+  render();
+}
+
+/* ───────── 검증 ───────── */
+const mk = (y,m,d) => { const x=new Date(y,m-1,d); return x.getFullYear()===y&&x.getMonth()===m-1&&x.getDate()===d ? x : null; };
+function parseWhen(s){
+  const m = s.match(/(\d{4}|\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?\s*\.?\s*/);
+  if(!m) return null;
+  let rest = s.slice(m.index+m[0].length), wd = null, time = '';
+  const w = rest.match(/\(\s*([일월화수목금토])(?:요일)?\s*\)|([일월화수목금토])요일/);
+  if(w){ wd = w[1]||w[2]; rest = rest.replace(w[0],' '); }
+  const t = rest.match(/(오전|오후)?\s*(\d{1,2})\s*(?::|시)\s*(\d{1,2})?/);
+  if(t){ let h=+t[2]; if(t[1]==='오후'&&h<12) h+=12; time = `${pad(h)}:${pad(t[3]||0)}`; }
+  const y = +m[1] < 100 ? 2000 + +m[1] : +m[1];
+  return {y, m:+m[2], d:+m[3], wd, time, date:mk(y,+m[2],+m[3])};
+}
+const fmtWhen = (date,time) => `${date.getFullYear()}. ${date.getMonth()+1}. ${date.getDate()}.(${WD[date.getDay()]})` + (time?` ${time}`:'');
+const parseBirth = s => { const m=s.match(/^(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*[.일]?$/); return m?mk(+m[1],+m[2],+m[3]):null; };
+const levelKey = r => LEVELS.includes(r.level[0]) ? r.level[0] : r.sheetLevel || '초';
+
+function validate(r, all){
+  const out = [];
+  const add = (sev,field,msg,fixes=[],auto=false) => out.push({sev,field,msg,fixes,auto});
+  const y = r.year, lv = levelKey(r);
+  for(const [k,label] of [['region','지역'],['level','학교급'],['school','학교명'],['name','성명'],['sex','성별'],['birth','생년월일'],['when','졸업식 일시'],['place','졸업식 장소'],['merit','공적개요']])
+    if(!r[k]) add('err',k,`${label}이(가) 비어 있어요`);
+
+  if(r.when){
+    const p = parseWhen(r.when);
+    if(!p) add('err','when',`졸업식 일시를 읽을 수 없어요: “${r.when}”`);
+    else if(!p.date) add('err','when',`달력에 없는 날짜예요: ${p.y}. ${p.m}. ${p.d}.`);
+    else{
+      const from = new Date(y,11,1), to = new Date(y+1,2,0);
+      const inRange = d => d>=from && d<=to;
+      const fixes = [];
+      const push = (label,d) => { const v=fmtWhen(d,p.time); if(!fixes.some(f=>f.value===v)) fixes.push({label:`${label}: ${v}`,value:v}); };
+      const other = mk(p.m===12?y:y+1, p.m, p.d);
+      const yearFixesBoth = !inRange(p.date) && p.wd && other && inRange(other) && WD[other.getDay()]===p.wd;
+      if(!inRange(p.date) && !yearFixesBoth){
+        if(other && inRange(other)) push('연도 고치기',other);
+        add('err','when',`${y}학년도 졸업 시기를 벗어난 날짜예요 (${p.y}. ${p.m}. ${p.d}.) — 연도 오타일 수 있어요`, [...fixes]);
+        fixes.length = 0;
+      }
+      const real = WD[p.date.getDay()];
+      if(p.wd && p.wd!==real){
+        if(yearFixesBoth){
+          add('err','when',`요일 불일치: ${p.y}. ${p.m}. ${p.d}.은 ${real}요일인데 (${p.wd})로 적혀 있어요. 연도를 고치면 요일이 맞아요`, [{label:`연도 고치기: ${fmtWhen(other,p.time)}`,value:fmtWhen(other,p.time)}]);
+        }else{
+          push('날짜가 맞다면',p.date);
+          for(let i=1;i<=3;i++) for(const s of [i,-i]){
+            const d = new Date(p.date.getFullYear(),p.date.getMonth(),p.date.getDate()+s);
+            if(WD[d.getDay()]===p.wd && fixes.length<2) push('요일이 맞다면',d);
+          }
+          add('err','when',`요일 불일치: ${p.y}. ${p.m}. ${p.d}.은 ${real}요일인데 (${p.wd})로 적혀 있어요. 학교에 확인해 주세요`, fixes, inRange(p.date));
+        }
+      }
+      if(!p.wd) add('warn','when',`요일이 빠져 있어요 (실제 ${real}요일)`, [{label:`요일 넣기: ${fmtWhen(p.date,p.time)}`,value:fmtWhen(p.date,p.time)}]);
+      if(!p.time) add('warn','when','졸업식 시각이 빠져 있어요');
+      if(p.date.getDay()%6===0) add('warn','when',`졸업식이 ${real}요일(주말)이에요`);
+      if((p.m===1&&p.d===1)||(p.m===12&&p.d===25)) add('warn','when','졸업식이 공휴일이에요');
+    }
+  }
+  if(r.birth){
+    const b = parseBirth(r.birth);
+    if(!b) add('err','birth',`생년월일 형식을 확인해 주세요: “${r.birth}”`);
+    else{
+      const base = {초:y-12,중:y-15,고:y-18}[lv];
+      if(base && !(b.getFullYear()===base || (b.getFullYear()===base+1 && b.getMonth()<2)))
+        add('warn','birth',`${LEVEL_NAME[lv]} 졸업생의 일반적인 출생연도(${base}년)와 달라요`);
+    }
+  }
+  if(r.sex && !['남','여'].includes(r.sex)) add('warn','sex','성별은 남/여로 적어 주세요');
+  const g = {초:'6',중:'3',고:'3'}[lv];
+  if(g && r.grade && r.grade.replace('학년','')!==g) add('warn','grade',`${LEVEL_NAME[lv]} 졸업생은 ${g}학년이에요`);
+  if(r.sheetLevel && levelKey(r)!==r.sheetLevel) add('warn','level',`${LEVEL_NAME[r.sheetLevel]||r.sheetLevel} 시트에 학교급 “${r.level}”(으)로 적혀 있어요`);
+  if(r.school && !/(학교|학원|원)$/.test(r.school)) add('warn','school',`학교명이 줄임말 같아요: “${r.school}”`, [{label:`${r.school}학교`,value:r.school+'학교'}].filter(()=>/[초중고]$/.test(r.school)));
+  if(/[시군]$/.test(r.region) && r.region.length>2) add('warn','region',`지역 표기를 서식과 맞춰 주세요: “${r.region}”`, [{label:r.region.slice(0,-1),value:r.region.slice(0,-1)}]);
+  if(r.merit){
+    const n = [...r.merit].length;
+    if(n<50||n>100) add('warn','merit',`공적개요가 ${n}자예요 (기준 50~100자)`);
+  }
+  if(r.name && all.some(o=>o!==r && !o.off && o.name===r.name && o.school===r.school && o.birth.replace(/\D/g,'')===r.birth.replace(/\D/g,'') && o.award===r.award))
+    add('err','name','같은 학생이 두 번 들어왔어요 — 표에서 하나를 제외해 주세요');
+  const mine = parseWhen(r.when);
+  if(mine?.date && all.some(o=>{const p=!o.off&&o.school===r.school&&parseWhen(o.when);return p&&p.date&&+p.date!==+mine.date;}))
+    add('warn','when','같은 학교인데 졸업식 날짜가 서로 달라요');
+  return out;
+}
+
+/* ───────── 화면 ───────── */
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function sorted(){
+  const sort = $('#sort').value;
+  const key = r => sort==='school' ? [r.region,r.school,r.name].join('|')
+    : sort==='date' ? (()=>{const p=parseWhen(r.when);return p&&p.date?fmtKey(p):'9999';})()
+    : (r.file.doc.padStart(10,'0')+r.file.name);
+  return [...records].sort((a,b)=>LEVELS.indexOf(levelKey(a))-LEVELS.indexOf(levelKey(b)) || key(a).localeCompare(key(b),'ko') || a.row-b.row);
+}
+const fmtKey = p => `${p.y}${pad(p.m)}${pad(p.d)}${p.time}`;
+const schoolOfFile = f => records.find(r=>r.file===f)?.school || f.name.match(/\(첨부\)\s*([^)]+)\)/)?.[1] || '—';
+let lastIssues = new Map();
+
+function render(){
+  $('#result').classList.toggle('hidden', !files.length);
+  const active = records.filter(r=>!r.off);
+  lastIssues = new Map(records.map(r=>[r.id, r.off?[]:validate(r,records)]));
+  const all = active.flatMap(r=>lastIssues.get(r.id).map(i=>({r,i})));
+  const errs = all.filter(x=>x.i.sev==='err').length;
+
+  const byLevel = LEVELS.map(l=>[l,active.filter(r=>levelKey(r)===l).length]).filter(x=>x[1]).map(([l,n])=>`${l} ${n}`).join(' · ');
+  $('#stats').innerHTML = [
+    ['--sky', files.length, '올라온 파일'],
+    ['--lav', new Set(active.map(r=>r.school)).size, '제출한 학교'],
+    ['--mint', active.length, `추천 학생${byLevel?` (${byLevel})`:''}`],
+    ['--butter', files.reduce((a,f)=>a+f.examples,0), '제외한 예시 행'],
+    ['--pink', errs, `꼭 확인 (주의 ${all.length-errs})`]
+  ].map(([c,n,l])=>`<div class="stat" style="background:var(${c})"><b>${n}</b>${l}</div>`).join('');
+
+  $('#files').innerHTML = '<tr><th>공문번호</th><th>학교/제출처</th><th>명단이 있던 시트</th><th>학생</th><th>예시 제외</th><th>상태</th><th>파일명</th></tr>' +
+    [...files].sort((a,b)=>(a.doc||'~').localeCompare(b.doc||'~')).map(f=>{
+      const mine = all.filter(x=>x.r.file===f), e = mine.filter(x=>x.i.sev==='err').length, w = mine.length-e;
+      const state = f.error ? `<span class="tag t-err">${esc(f.error)}</span>`
+        : !f.count ? `<span class="tag t-info">${f.examples?'서식·예시만 있음':'명단 없음'}</span>`
+        : e ? `<span class="tag t-err">확인 필요 ${e}</span>` + (w?` <span class="tag t-warn">주의 ${w}</span>`:'')
+        : w ? `<span class="tag t-warn">주의 ${w}</span>` : '<span class="tag t-ok">정상</span>';
+      return `<tr><td>${esc(f.doc||'—')}</td><td>${esc(f.count?[...new Set(records.filter(r=>r.file===f).map(r=>r.school))].join(', '):schoolOfFile(f))}</td><td>${esc(f.sheets.join(', ')||'—')}</td><td>${f.count}</td><td>${f.examples}</td><td>${state}</td><td class="l hint">${esc(f.name)}</td></tr>`;
+    }).join('');
+
+  const list = sorted().filter(r=>!r.off).flatMap(r=>lastIssues.get(r.id).map((i,k)=>({r,i,k})))
+    .sort((a,b)=>(a.i.sev==='err'?0:1)-(b.i.sev==='err'?0:1));
+  $('#issues').innerHTML = list.length ? list.map(({r,i,k})=>
+    `<div class="issue ${i.sev==='warn'?'warn':''}"><span class="tag ${i.sev==='err'?'t-err':'t-warn'}">${i.sev==='err'?'확인':'주의'}</span>
+     <span class="msg"><b>${esc(r.school||'학교 미기재')} · ${esc(r.name||'이름 미기재')}</b> — ${esc(i.msg)}</span>
+     ${i.fixes.map((f,j)=>`<button class="mini" data-fix="${r.id},${k},${j}">${esc(f.label)}</button>`).join('')}</div>`).join('')
+    : '<p class="center">🌼 모든 항목이 깔끔해요!</p>';
+  $('#fixAll').classList.toggle('hidden', !list.some(x=>x.i.auto));
+
+  const cols = [['region','지역'],['level','학교급'],['school','학교명'],['grade','학년'],['name','성명'],['sex','성별'],['birth','생년월일'],['when','졸업식 일시'],['place','장소'],['merit','공적개요']];
+  $('#rows').innerHTML = '<tr><th>포함</th><th>표창</th>' + cols.map(c=>`<th>${c[1]}</th>`).join('') + '</tr>' +
+    sorted().map(r=>`<tr class="${r.off?'off':''}"><td><input type="checkbox" data-on="${r.id}" ${r.off?'':'checked'} aria-label="${esc(r.name)} 포함"></td><td>${r.award}</td>` +
+      cols.map(([k])=>{
+        const hits = lastIssues.get(r.id).filter(i=>i.field===k);
+        const cls = [hits.some(i=>i.sev==='err')?'bad':hits.length?'meh':'', k==='merit'?'l':''].join(' ');
+        const style = k==='merit'?'style="min-width:260px"':k==='when'?'style="min-width:130px"':'';
+        return `<td contenteditable="plaintext-only" class="${cls}" ${style} data-id="${r.id}" data-k="${k}" title="${esc(hits.map(i=>i.msg).join('\n'))}">${esc(r[k])}</td>`;
+      }).join('') + '</tr>').join('');
+
+  $('#download').disabled = !active.length;
+  $('#dlnote').textContent = !active.length ? '취합할 학생이 아직 없어요'
+    : errs ? `아직 확인이 필요한 항목이 ${errs}건 있어요. 받으면 해당 칸이 분홍색으로 표시돼요.` : '모두 확인됐어요 ✨';
+}
+
+/* ───────── 엑셀 만들기 ───────── */
+const CRC = Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0;});
+const crc32 = b => { let c=~0; for(const x of b) c=CRC[(c^x)&255]^(c>>>8); return (~c)>>>0; };
+function zipStore(entries){
+  const enc = new TextEncoder(), parts=[], central=[]; let off=0;
+  const head = (len,fields) => { const a=new Uint8Array(len), d=new DataView(a.buffer); let p=0; for(const [v,s] of fields){ s===2?d.setUint16(p,v,true):d.setUint32(p,v,true); p+=s; } return a; };
+  for(const [name,text] of entries){
+    const n=enc.encode(name), data=enc.encode(text), crc=crc32(data);
+    const common=[[20,2],[0x800,2],[0,2],[0,2],[0x21,2],[crc,4],[data.length,4],[data.length,4],[n.length,2],[0,2]];
+    parts.push(head(30,[[0x04034b50,4],...common]),n,data);
+    central.push(head(46,[[0x02014b50,4],[20,2],...common,[0,2],[0,2],[0,2],[0,4],[off,4]]),n);
+    off += 30+n.length+data.length;
+  }
+  const size = central.reduce((a,b)=>a+b.length,0);
+  return new Blob([...parts,...central,head(22,[[0x06054b50,4],[0,2],[0,2],[entries.length,2],[entries.length,2],[size,4],[off,4],[0,2]])],
+    {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xml = s => String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const colName = i => String.fromCharCode(65+i);
+const HEAD_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+// 스타일 번호: 1 제목, 2 머리글, 3 가운데, 4 왼쪽, 5 확인(분홍), 6 주의(노랑)
+const STYLES = HEAD_XML+`<styleSheet xmlns="${NS}">
+<fonts count="3"><font><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="16"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font></fonts>
+<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFDE9D9"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFD6DE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF0C2"/></patternFill></fill></fills>
+<borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders>
+<cellStyleXfs count="1"><xf/></cellStyleXfs>
+<cellXfs count="7"><xf/>
+<xf fontId="1" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf fontId="2" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+<xf fillId="3" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf fillId="4" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+</cellXfs></styleSheet>`;
+
+// rows: [{height, cells:[[값, 스타일]]}]
+function sheetXml(rows, widths, merges, freeze){
+  const body = rows.map((row,i)=>`<row r="${i+1}"${row.height?` ht="${row.height}" customHeight="1"`:''}>` +
+    row.cells.map(([v,s],j)=>{const ref=colName(j)+(i+1);
+      return typeof v==='number' ? `<c r="${ref}" s="${s}"><v>${v}</v></c>` : `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;}).join('') + '</row>').join('');
+  return HEAD_XML+`<worksheet xmlns="${NS}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="16.5"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>
+<sheetData>${body}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}
+<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`;
+}
+const hrow = a => ({height:22, cells:a.map(v=>[v,2])});
+
+function listSheet(recs, award, lv){
+  const rows = [
+    {height:34, cells:[[`${recs[0].year}학년도 졸업생 표창 대상자 추천 명단(${award}_${LEVEL_NAME[lv]})`,1]]},
+    hrow(['연번','지역\n(시/군)','학교급','학교명','학년','성명','성별','생년월일','졸업식','','공적개요  (50-100자)']),
+    hrow(['','','','','','','','','일시','장소',''])
+  ];
+  recs.forEach((r,n)=>{
+    const issues = lastIssues.get(r.id);
+    const style = (k,base=3) => { const h=issues.filter(i=>i.field===k); return h.some(i=>i.sev==='err')?5:h.length?6:base; };
+    const b = parseBirth(r.birth), p = parseWhen(r.when);
+    const birth = b ? `${b.getFullYear()}.${pad(b.getMonth()+1)}.${pad(b.getDate())}` : r.birth;
+    // 오류가 남은 일시는 원문 그대로, 정상인 일시는 서식 모양으로 통일
+    const when = p&&p.date&&!issues.some(i=>i.field==='when'&&i.sev==='err') ? fmtWhen(p.date,p.time) : r.when;
+    rows.push({height:48, cells:[[n+1,3],[r.region,style('region')],[r.level,style('level')],[r.school,style('school')],
+      [/^\d+$/.test(r.grade)?+r.grade:r.grade,style('grade')],[r.name,style('name')],[r.sex,style('sex')],[birth,style('birth')],
+      [when,style('when')],[r.place,style('place')],[r.merit,style('merit',4)]]});
+  });
+  return sheetXml(rows,[6,9,8,20,6,14,6,12,23,18,54],['A1:K1','A2:A3','B2:B3','C2:C3','D2:D3','E2:E3','F2:F3','G2:G3','H2:H3','I2:J2','K2:K3'],3);
+}
+
+function buildWorkbook(){
+  const active = sorted().filter(r=>!r.off), sheets = [];
+  for(const award of ['교육감','교육장']) for(const lv of LEVELS){
+    const recs = active.filter(r=>r.award===award && levelKey(r)===lv);
+    if(recs.length) sheets.push([`${award}표창(${lv})`, listSheet(recs,award,lv)]);
+  }
+  const status = [hrow(['공문번호','파일명','학교명','학생 수','제외한 예시 행','읽기 결과'])];
+  [...files].sort((a,b)=>(a.doc||'~').localeCompare(b.doc||'~')).forEach(f=>{
+    const mine = active.filter(r=>r.file===f);
+    status.push({cells:[[f.doc,3],[f.name,4],[[...new Set(mine.map(r=>r.school))].join(', ')||schoolOfFile(f),3],[mine.length,3],[f.examples,3],
+      [f.error|| (mine.length?'취합됨':'명단 없음'), f.error?5:3]]});
+  });
+  sheets.push(['제출현황', sheetXml(status,[11,90,22,9,14,30],[],1)]);
+  const checks = [hrow(['구분','학교명','성명','확인할 내용','파일명'])];
+  for(const sev of ['err','warn']) for(const r of active) for(const i of lastIssues.get(r.id)) if(i.sev===sev)
+    checks.push({cells:[[sev==='err'?'확인':'주의', sev==='err'?5:6],[r.school,3],[r.name,3],[i.msg,4],[r.file.name,4]]});
+  if(checks.length>1) sheets.push(['확인필요', sheetXml(checks,[8,22,14,80,80],[],1)]);
+
+  const CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+  return zipStore([
+    ['[Content_Types].xml', HEAD_XML+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${CT}.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', HEAD_XML+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', HEAD_XML+`<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets>${sheets.map(([n],i)=>`<sheet name="${xml(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', HEAD_XML+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', STYLES],
+    ...sheets.map(([,x],i)=>[`xl/worksheets/sheet${i+1}.xml`, x])
+  ]);
+}
+
+/* ───────── 이벤트 ───────── */
+const drop = $('#drop'), input = $('#file');
+drop.onclick = e => { if(e.target!==input) input.click(); };
+drop.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); input.click(); } };
+input.onchange = () => { addFiles([...input.files]); input.value=''; };
+for(const ev of ['dragover','drop']) window.addEventListener(ev, e=>e.preventDefault());
+window.addEventListener('dragover', ()=>drop.classList.add('over'));
+window.addEventListener('dragleave', e=>{ if(!e.relatedTarget) drop.classList.remove('over'); });
+window.addEventListener('drop', e=>{ drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+
+$('#issues').onclick = e => {
+  const d = e.target.dataset.fix; if(!d) return;
+  const [id,k,j] = d.split(',').map(Number), r = records.find(x=>x.id===id), i = lastIssues.get(id)[k];
+  r[i.field] = i.fixes[j].value; render();
+};
+$('#fixAll').onclick = () => {
+  for(const r of records) for(const i of lastIssues.get(r.id)) if(i.auto) r[i.field] = i.fixes[0].value;
+  render();
+};
+$('#rows').addEventListener('change', e=>{
+  const id = +e.target.dataset.on; if(!id) return;
+  records.find(r=>r.id===id).off = !e.target.checked; render();
+});
+$('#rows').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.dataset.k){ e.preventDefault(); e.target.blur(); } });
+$('#rows').addEventListener('focusout', e=>{
+  const {id,k} = e.target.dataset; if(!k) return;
+  const r = records.find(x=>x.id===+id), v = clean(e.target.textContent);
+  // 다음 칸 클릭이 끊기지 않도록 그리기를 한 박자 늦춤
+  if(r && r[k]!==v){ r[k]=v; setTimeout(()=>{ if(!document.activeElement?.dataset.k) render(); },150); }
+});
+$('#sort').onchange = render;
+$('#reset').onclick = () => { if(confirm('올린 파일과 고친 내용을 모두 지울까요?')){ files=[]; records=[]; render(); scrollTo(0,0); } };
+$('#download').onclick = () => {
+  render();
+  const a = document.createElement('a'), t = new Date();
+  a.href = URL.createObjectURL(buildWorkbook());
+  a.download = `졸업생표창_추천명단_취합_${t.getFullYear()}${pad(t.getMonth()+1)}${pad(t.getDate())}.xlsx`;
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+};
+</script>
+</body>
+</html>
